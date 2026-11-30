@@ -74,23 +74,17 @@ def extract_with_ytdlp(video_url):
     last_err = None
 
     base_strategies = [
-        # Strategy 1: Multi-client mobile API (Android + iOS + mweb + web_embedded)
+        # Strategy 1: Multi-client mobile & TV API (Android + iOS + mweb + web_embedded + tv_embedded + visionos)
         {
             "geo_bypass": True,
             "force_ipv4": True,
             "extractor_args": {
                 "youtube": {
-                    "player_client": ["android", "ios", "web_embedded", "mweb", "visionos"],
+                    "player_client": ["android", "ios", "web_embedded", "mweb", "tv_embedded", "visionos"],
                 },
             },
         },
-        # Strategy 2: Default extraction auto-client with visionos/mobile fallback
-        {
-            "geo_bypass": True,
-            "force_ipv4": True,
-            "remote_components": ["ejs:github"],
-        },
-        # Strategy 3: Web Embedded + Web with bgutil POT provider
+        # Strategy 2: Web Embedded + Web with bgutil POT provider & js interpreter
         {
             "geo_bypass": True,
             "force_ipv4": True,
@@ -102,6 +96,21 @@ def extract_with_ytdlp(video_url):
                     "provider": ["bgutil:http"],
                 },
             },
+        },
+        # Strategy 3: TV client fallback
+        {
+            "geo_bypass": True,
+            "force_ipv4": True,
+            "extractor_args": {
+                "youtube": {
+                    "player_client": ["tv", "tv_embedded"],
+                },
+            },
+        },
+        # Strategy 4: Default auto-client extraction
+        {
+            "geo_bypass": True,
+            "force_ipv4": True,
         },
     ]
 
@@ -573,10 +582,11 @@ def convert_to_mp3(request):
                     '--no-warnings',
                     '--quiet',
                     '--force-ipv4',
-                    '--remote-components', 'ejs:github',
                     '--geo-bypass',
-                    '--extractor-args', 'youtube:player_client=android,ios,web_embedded,mweb',
-                    '--concurrent-fragments', '2',
+                    '--extractor-args', 'youtube:player_client=android,ios,web_embedded,mweb,tv_embedded',
+                    '--concurrent-fragments', '3',
+                    '--retries', '3',
+                    '--fragment-retries', '3',
                     '-f', 'ba[ext=m4a]/ba[ext=webm]/ba/ba*/18/b/best',
                     '-x',
                     '--audio-format', 'mp3',
@@ -659,10 +669,11 @@ def download_stream(request):
                     '--no-warnings',
                     '--quiet',
                     '--force-ipv4',
-                    '--remote-components', 'ejs:github',
                     '--geo-bypass',
-                    '--extractor-args', 'youtube:player_client=android,ios,web_embedded,mweb',
-                    '--concurrent-fragments', '2',
+                    '--extractor-args', 'youtube:player_client=android,ios,web_embedded,mweb,tv_embedded',
+                    '--concurrent-fragments', '3',
+                    '--retries', '3',
+                    '--fragment-retries', '3',
                     '-f', format_spec,
                     '--merge-output-format', 'mp4',
                     '-o', f"{target_base}.%(ext)s",
