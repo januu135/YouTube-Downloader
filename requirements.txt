@@ -1,4 +1,4 @@
-Django>=4.2,<5.0
+Django>=4.2,<7.0
 asgiref>=3.7
 gunicorn>=21.2
 whitenoise>=6.6
@@ -7,6 +7,11 @@ crispy-bootstrap4
 sqlparse>=0.4
 certifi
 requests
-yt-dlp
-pytubefix
+yt-dlp>=2026.11.23
+yt-dlp-ejs>=0.8.0
+pytubefix>=11.4.0
+nodejs-wheel-binaries>=22.20.0
+bgutil-ytdlp-pot-provider>=2.0.2
+imageio-ffmpeg>=0.6.0
+redis>=5.0
 dj-database-url

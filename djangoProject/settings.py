@@ -15,20 +15,27 @@ import os
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Cookies file path for yt-dlp authentication
-COOKIES_FILE = os.path.join(BASE_DIR, 'cookies.txt')
+# Cookies and YouTube extractor configuration
+COOKIES_FILE = os.environ.get('YTDL_COOKIES_FILE', os.path.join(BASE_DIR, 'cookies.txt'))
+YTDL_BGUTIL_URL = os.environ.get('YTDL_BGUTIL_URL', '')
+YTDL_PO_TOKEN = os.environ.get('YTDL_PO_TOKEN', '')
+YTDL_VISITOR_DATA = os.environ.get('YTDL_VISITOR_DATA', '')
+YTDL_SOCKET_TIMEOUT = int(os.environ.get('YTDL_SOCKET_TIMEOUT', '15'))
+YTDL_DOWNLOAD_TIMEOUT = int(os.environ.get('YTDL_DOWNLOAD_TIMEOUT', '180'))
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/3.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = '#r*6fh@d&_-_$=xai$jky0h^n(+y4s5jiu-4&w^1dkz=ex(7g2'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '#r*6fh@d&_-_$=xai$jky0h^n(+y4s5jiu-4&w^1dkz=ex(7g2')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() in ('1', 'true', 'yes')
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [
+    h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',') if h.strip()
+] or ['*']
 
 # Allow any custom domain or subdomains configured via environment variable, or wildcard for production
 DOMAIN_HOST = os.environ.get('DOMAIN_NAME', '')
@@ -104,7 +111,7 @@ WSGI_APPLICATION = 'djangoProject.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': 'test',
+        'NAME': os.environ.get('SQLITE_PATH', str(BASE_DIR / 'test')),
     }
 }
 
@@ -169,13 +176,52 @@ CRISPY_TEMPLATE_PACK = 'bootstrap4'
 # SECURE_HSTS_INCLUDE_SUBDOMAINS  = False
 # SECURE_FRAME_DENY               = False
 
-CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': 'yt-dl-cache',
-        'TIMEOUT': 1800,
-        'OPTIONS': {
-            'MAX_ENTRIES': 2000,
+REDIS_URL = os.environ.get('REDIS_URL', '').strip()
+
+if REDIS_URL:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': REDIS_URL,
+            'TIMEOUT': 1800,
         }
     }
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'yt-dl-cache',
+            'TIMEOUT': 1800,
+            'OPTIONS': {
+                'MAX_ENTRIES': 2000,
+            }
+        }
+    }
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '[{asctime}] {levelname} {name}: {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'verbose',
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': os.environ.get('DJANGO_LOG_LEVEL', 'INFO'),
+    },
+    'loggers': {
+        'ytdl': {
+            'handlers': ['console'],
+            'level': os.environ.get('YTDL_LOG_LEVEL', 'INFO'),
+            'propagate': False,
+        },
+    },
 }
